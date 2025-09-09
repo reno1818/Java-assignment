@@ -1,0 +1,161 @@
+package hotelbooking; import java.util.*; class Plan {
+protected int planId; protected String name; protected int mealsPerWeek; protected double pricePerMeal; protected String cuisinePrefs;
+public Plan(int planId, String name, int mealsPerWeek, double
+pricePerMeal, String cuisinePrefs) {
+this.planId = planId;
+this.name = name; this.mealsPerWeek = mealsPerWeek; this.pricePerMeal = pricePerMeal; this.cuisinePrefs = cuisinePrefs;
+}
+public int getPlanId() { return planId; }
+public String getName() { return name; }
+public int getMealsPerWeek() { return mealsPerWeek; public double getPricePerMeal() { return pricePerMeal; } public String getCuisinePrefs() { return cuisinePrefs; }
+
+
+public void setMealsPerWeek(int mealsPerWeek) { this.mealsPerWeek = mealsPerWeek; }
+public double computeTotal(int mealCount) {
+return mealCount * pricePerMeal;
+}
+@Override
+public String toString() {
+return "Plan: " + name + " (" + mealsPerWeek + " meals/week)";
+}
+}
+class VegPlan extends Plan {
+public VegPlan(int planId, String name, int mealsPerWeek, double
+pricePerMeal, String cuisinePrefs) {
+super(planId, name, mealsPerWeek, pricePerMeal, cuisinePrefs);
+}
+
+
+@Override
+public double computeTotal(int mealCount) {
+return mealCount * pricePerMeal * 0.95;
+}
+}
+class NonVegPlan extends Plan {
+public NonVegPlan(int planId, String name, int mealsPerWeek, double
+pricePerMeal, String cuisinePrefs) {
+super(planId, name, mealsPerWeek, pricePerMeal, cuisinePrefs);
+}
+@Override
+public double computeTotal(int mealCount) {
+return mealCount * pricePerMeal + 50;
+}
+}
+class FamilyPlan extends Plan {
+public FamilyPlan(int planId, String name, int mealsPerWeek, double
+pricePerMeal, String cuisinePrefs) {
+super(planId, name, mealsPerWeek, pricePerMeal, cuisinePrefs);
+}
+@Override
+public double computeTotal(int mealCount) {
+return mealCount * pricePerMeal * 0.90;
+}
+}
+class Subscriber { private int id; private String name; private String email;
+
+
+
+private String deliveryAddress;
+private Plan activePlan;
+
+
+public Subscriber(int id, String name, String email, String deliveryAddress, Plan activePlan) {
+this.id = id; this.name = name; this.email = email;
+this.deliveryAddress = deliveryAddress;
+this.activePlan = activePlan;
+}
+public int getId() { return id; }
+public String getName() { return name; }
+public String getEmail() { return email; }
+public String getDeliveryAddress() { return deliveryAddress; }
+public Plan getActivePlan() { return activePlan; }
+
+
+public void setActivePlan(Plan plan) { this.activePlan = plan; } @Override
+public String toString() {
+return "Subscriber: " + name + " (" + email + ")";
+}
+}
+class Order {
+private int orderId;
+private Subscriber subscriber;
+private int weekOfYear;
+private List<String> selectedMeals;
+private String status;
+private double total;
+public Order(int orderId, Subscriber subscriber, int weekOfYear) {
+this.orderId = orderId; this.subscriber = subscriber; this.weekOfYear = weekOfYear;
+this.selectedMeals = new ArrayList<>();
+this.status = "CREATED";
+this.total = 0;
+}
+public int getOrderId() { return orderId; }
+public Subscriber getSubscriber() { return subscriber; }
+public String getStatus() { return status; }
+public double getTotal() { return total; }
+public void addMeal(String mealId) {
+
+
+
+
+selectedMeals.add(mealId); total =
+subscriber.getActivePlan().computeTotal(selectedMeals.size());
+}
+public void addMeal(String mealId, int portionSize) {
+for (int i = 0; i < portionSize; i++) { selectedMeals.add(mealId);
+ 
+}
+total = subscriber.getActivePlan().computeTotal(selectedMeals.size());
+}
+public void applyCoupon(double discountPercent) { total = total * (1 - discountPercent / 100.0);
+}
+
+
+
+public void dispatch() { this.status = "DISPATCHED"; }
+public void markDelivered() { this.status = "DELIVERED"; }
+public void printReceipt() { System.out.println("----- Invoice	");
+System.out.println("Order #" + orderId + " for " + subscriber.getName());
+System.out.println("Meals: " + selectedMeals); System.out.println("Total: ₹" + total); System.out.println("Status: " + status); System.out.println("	");
+}
+}
+class MealKitService {
+private List<Plan> plans = new ArrayList<>();
+private List<Subscriber> subscribers = new ArrayList<>();
+private List<Order> orders = new ArrayList<>();
+public void addPlan(Plan plan) { plans.add(plan); }
+public void addSubscriber(Subscriber sub) { subscribers.add(sub); }
+public Order createOrder(int orderId, Subscriber sub, int weekOfYear)
+{
+Order order = new Order(orderId, sub, weekOfYear); orders.add(order);
+return order;
+}
+public void dispatchOrder(Order order) { order.dispatch();
+System.out.println("Order #" + order.getOrderId() + " dispatched.");
+}
+public void markDelivered(Order order) { order.markDelivered();
+System.out.println("Order #" + order.getOrderId() + " delivered.");
+}
+public void printWeeklyRevenue(int weekOfYear) {
+double sum = 0;
+for (Order o : orders) {
+if (o.getStatus().equals("DELIVERED") && o.getTotal() > 0) { sum += o.getTotal();
+}
+}
+System.out.println("Total revenue (Week " + weekOfYear + "): ₹" + sum);
+}
+}
+public class MealKitAppMain {
+public static void main(String[] args) { MealKitService service = new MealKitService();
+Plan veg = new VegPlan(1, "Veg Plan", 5, 200, "Indian"); Plan nonVeg = new NonVegPlan(2, "Non-Veg Plan", 5, 250, "Continental");
+Plan family = new FamilyPlan(3, "Family Plan", 10, 180, "Mixed");
+service.addPlan(veg); service.addPlan(nonVeg); service.addPlan(family);
+Subscriber s1 = new Subscriber(1, "Alice", "alice@mail.com", "Chennai", veg);
+Subscriber s2 = new Subscriber(2, "Bob", "bob@mail.com", "Bangalore", nonVeg);
+service.addSubscriber(s1); service.addSubscriber(s2);
+Order o1 = service.createOrder(101, s1, 36); o1.addMeal("Paneer Butter Masala"); o1.addMeal("Veg Biryani", 2); o1.applyCoupon(10);
+o1.printReceipt();
+service.dispatchOrder(o1); service.markDelivered(o1);
+Order o2 = service.createOrder(102, s2, 36); o2.addMeal("Chicken Curry"); o2.addMeal("Fish Fry", 2); o2.printReceipt(); service.dispatchOrder(o2); service.markDelivered(o2);
+service.printWeeklyRevenue(36);
+}
